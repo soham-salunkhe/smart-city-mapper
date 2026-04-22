@@ -1,0 +1,68 @@
+// ============================================================
+// Prisma Schema — Smart City Mapper
+// ============================================================
+// This file defines the database models, enums, and relations.
+// Run `npx prisma migrate dev` to apply changes to PostgreSQL.
+// ============================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db \
+\
+
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Models ──────────────────────────────────────────────────
+// NOTE: SQLite does not support enums. We use String fields instead.
+// Valid values are documented in comments.
+
+/// Registered users (citizens and admins)
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String   // bcrypt-hashed
+  role      String   @default("CITIZEN") // CITIZEN | ADMIN
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  issues Issue[] @relation("ReportedIssues")
+
+  @@map("users")
+}
+
+/// A city issue reported by a citizen
+model Issue {
+  id          String @id @default(uuid())
+  title       String
+  description String
+  category    String @default("OTHER")   // POTHOLE | GARBAGE | BROKEN_LIGHT | WATER_LEAK | ROAD_DAMAGE | NOISE | OTHER
+  status      String @default("PENDING") // PENDING | IN_PROGRESS | RESOLVED
+  priority    String @default("MEDIUM")  // LOW | MEDIUM | HIGH | CRITICAL
+
+  // Location
+  latitude  Float
+  longitude Float
+  address   String? // Optional reverse-geocoded address
+
+  // Media — stored as comma-separated file paths (SQLite has no array type)
+  images String @default("")
+
+  // Assignment
+  assignedTo String? // Department or person name
+  adminNotes String?
+
+  // Relations
+  userId String
+  user   User   @relation("ReportedIssues", fields: [userId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("issues")
+}
